@@ -80,6 +80,7 @@ struct ContentView: View {
                     .help("끝 부분 최대 \(Int(RingtoneExporter.maxFadeDuration))초 동안 소리를 서서히 줄입니다")
             }
             HStack(spacing: 12) {
+                selectionPreviewButton(preview, selection: selection)
                 Button("벨소리 만들기") {
                     if case .success(let range) = selection { export(range) }
                 }
@@ -93,6 +94,24 @@ struct ContentView: View {
                 }
             }
         }
+    }
+
+    /// 만들기 전에 선택 구간을 페이드까지 적용해 들어 본다
+    private func selectionPreviewButton(
+        _ preview: PreviewPlayer, selection: Result<ClosedRange<TimeInterval>, RingtoneRange.Problem>
+    ) -> some View {
+        Button(
+            preview.isPlayingSelection ? "미리듣기 정지" : "구간 미리듣기",
+            systemImage: preview.isPlayingSelection ? "stop.fill" : "play.fill"
+        ) {
+            if preview.isPlayingSelection {
+                preview.stop()
+            } else if case .success(let range) = selection {
+                preview.playSelection(range, fadeIn: shouldFadeIn, fadeOut: shouldFadeOut)
+            }
+        }
+        .disabled((try? selection.get()) == nil)
+        .help("선택 구간을 페이드 설정대로 들어 봅니다")
     }
 
     private func timeField(_ title: String, text: Binding<String>, preview: PreviewPlayer) -> some View {
