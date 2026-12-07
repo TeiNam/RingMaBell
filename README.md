@@ -40,7 +40,7 @@ open build/RingMaBell.app
 
 1. `swift test` 로 테스트를 실행합니다.
 2. `swift build -c release --arch arm64` 로 Apple Silicon 용 바이너리를 빌드합니다.
-3. 1024px 아이콘 원본(`Resources/AppIcon.png`)을 `sips` 로 크기별로 줄여 `iconutil` 로 `.icns` 를 만듭니다.
+3. 여백 없는 1024px 아이콘(`Resources/AppIcon.png`)을 번들에 그대로 넣습니다. 둥근 모서리는 macOS 가 씌웁니다.
 4. Info.plist 를 포함한 `.app` 번들을 만들고 ad-hoc 서명합니다.
 5. `scripts/make-dmg.sh` 가 앱과 Applications 바로가기를 담은 배포용 DMG 를 만듭니다.
 
@@ -100,7 +100,7 @@ Sources/RingMaBell/
 ├── RingtoneRange.swift        구간 입력 검증, 트림 계산 (최대 40초)
 ├── RingtoneExporter.swift     .m4r 내보내기, 페이드 (AVAssetExportSession)
 └── FileDragSource.swift       결과 아이콘 끌어 내기 (AppKit)
-Resources/                     앱 아이콘 원본(AppIcon.png, 1024px), 화면 문구 번역 (en: 코드의 영어 원문, ko.lproj: 한국어)
+Resources/                     앱 아이콘(AppIcon.png, 여백 없는 1024px), 화면 문구 번역 (en: 코드의 영어 원문, ko.lproj: 한국어)
 Tests/RingMaBellTests/         Swift Testing 테스트
 scripts/make-dmg.sh            배포용 DMG 생성
 scripts/next-version.sh        다음 릴리스 버전 계산 (검사: next-version-test.sh)
@@ -115,7 +115,7 @@ Xcode 없이 빌드하기 위해 우회한 부분입니다.
 
 - macOS 27 SDK 에서 SwiftUI 의 `@State` 는 매크로인데, Command Line Tools 에는 그 플러그인(SwiftUIMacros)이 없습니다. 그래서 같은 이름의 프로퍼티 래퍼 타입을 `ViewState` 라는 별칭으로 씁니다 (`RingMaBellApp.swift`).
 - Command Line Tools 의 `swift test` 는 Swift Testing 매크로 플러그인 경로를 넘기지 않습니다. 그래서 `build.sh` 가 `-plugin-path` 를 직접 넘깁니다.
-- asset catalog 를 만드는 `actool` 이 없어서, 앱 아이콘은 1024px 원본 PNG 를 `sips` 로 줄여 `iconutil` 로 묶어 만듭니다.
+- asset catalog 를 만드는 `actool` 이 없어서, 앱 아이콘은 `CFBundleIconFile` 에 여백 없는 1024px PNG 를 그대로 지정합니다. icns 로 줄인 작은 크기는 macOS 26 이후 회색 받침 위에 그려져서 쓰지 않습니다.
 
 ## 라이선스
 
