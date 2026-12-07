@@ -8,14 +8,22 @@ struct PlayerControls: View {
 
     var body: some View {
         HStack(spacing: 12) {
+            // 위치를 그대로 두고 멈추므로 '정지'가 아니라 '일시 정지'다
             Button(
-                preview.isPlaying ? "정지" : "재생",
-                systemImage: preview.isPlaying ? "stop.fill" : "play.fill",
+                preview.isPlaying ? "일시 정지" : "재생",
+                systemImage: preview.isPlaying ? "pause.fill" : "play.fill",
                 action: preview.togglePlayback
             )
+            .labelStyle(.iconOnly)
+            .buttonStyle(.borderless)
+            .font(.title2)
+            .frame(width: 28)
+            .help(preview.isPlaying ? "일시 정지" : "재생")
             Slider(value: position, in: 0...preview.duration)
                 .accessibilityLabel("재생 위치")
             Text("\(RingtoneRange.format(preview.currentTime)) / \(RingtoneRange.format(preview.duration))초")
+                .font(.callout)
+                .foregroundStyle(.secondary)
                 .monospacedDigit()
         }
         // 원본·결과 두 플레이어를 VoiceOver 가 구분할 수 있도록 파일 이름으로 묶는다

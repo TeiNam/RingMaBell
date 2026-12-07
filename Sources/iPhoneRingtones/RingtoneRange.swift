@@ -36,6 +36,27 @@ enum RingtoneRange {
         return .success(lower...upper)
     }
 
+    /// 트림 손잡이끼리 이만큼은 떨어져 있게 한다 (입력·표시 단위)
+    static let minLength: TimeInterval = 0.1
+
+    enum TrimEdge { case start, end }
+
+    /// 파형의 트림 손잡이를 끌었을 때의 새 구간. 반대쪽 손잡이를 넘거나 최대 길이·곡 길이를 벗어나지 않게 맞춘다.
+    static func trimmed(
+        _ range: ClosedRange<TimeInterval>, moving edge: TrimEdge, to time: TimeInterval, duration: TimeInterval
+    ) -> ClosedRange<TimeInterval> {
+        switch edge {
+        case .start:
+            let lower = max(0, range.upperBound - maxLength)
+            let upper = max(lower, range.upperBound - minLength)
+            return min(max(time, lower), upper)...range.upperBound
+        case .end:
+            let lower = range.lowerBound + minLength
+            let upper = max(lower, min(duration, range.lowerBound + maxLength))
+            return range.lowerBound...min(max(time, lower), upper)
+        }
+    }
+
     /// 화면과 입력창에 쓰는 초 표기 (소수 첫째 자리, 항상 '.' 소수점)
     static func format(_ seconds: TimeInterval) -> String {
         String(format: "%.1f", seconds)

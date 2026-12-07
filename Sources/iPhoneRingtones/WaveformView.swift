@@ -1,16 +1,24 @@
 import SwiftUI
 
-/// 원본 전체의 음량 파형. 선택 구간·재생 위치를 겹쳐 그리고, 누르거나 끌면 그 위치로 이동한다.
+/// 원본 전체의 음량 파형. 선택 구간을 노란 트림 손잡이로 감싸 끌어서 바꾸게 하고,
+/// 파형을 누르거나 끌면 그 위치로 이동한다.
 struct WaveformView: View {
     let preview: PreviewPlayer
-    /// 입력이 올바른 구간일 때만 강조한다
+    /// 입력이 올바른 구간일 때만 손잡이를 보여 준다
     let selection: ClosedRange<TimeInterval>?
+    /// 트림 손잡이로 바꾼 구간
+    let onTrim: (ClosedRange<TimeInterval>) -> Void
 
     @ViewState private var levels: [Float] = []
     @ViewState private var failure: String?
+    /// 끌기 시작할 때 손잡이가 있던 시각. 잡은 지점의 오프셋을 지켜 손잡이가 포인터 아래로 튀지 않게 한다.
+    @ViewState private var grabbedTime: TimeInterval?
 
     private static let barCount = 200
-    private static let height: CGFloat = 72
+    private static let height: CGFloat = 80
+    private static let handleWidth: CGFloat = 10
+    /// 보이는 손잡이보다 넓게 잡히도록 하는 클릭 영역
+    private static let handleHitWidth: CGFloat = 24
 
     var body: some View {
         // Canvas 는 화면에 그릴 때 따로 불리므로 관찰 값은 여기(body)서 읽어 넘겨야 재생 중에 다시 그려진다
@@ -18,12 +26,18 @@ struct WaveformView: View {
             levels: levels, selection: selection, currentTime: preview.currentTime, duration: preview.duration
         )
         GeometryReader { geometry in
-            Canvas { context, size in drawing.draw(in: context, size: size) }
-                .contentShape(Rectangle())
-                .gesture(DragGesture(minimumDistance: 0).onChanged { drag in
-                    let ratio = min(max(drag.location.x / geometry.size.width, 0), 1)
-                    preview.seek(to: ratio * preview.duration)
-                })
+            ZStack(alignment: .topLeading) {
+                Canvas { context, size in drawing.draw(in: context, size: size) }
+                    .contentShape(Rectangle())
+                    .gesture(DragGesture(minimumDistance: 0).onChanged { drag in
+                        let ratio = min(max(drag.location.x / geometry.size.width, 0), 1)
+                        preview.seek(to: ratio * preview.duration)
+                    })
+                if let selection {
+                    trimHandle(.start, selection: selection, width: geometry.size.width)
+                    trimHandle(.end, selection: selection, width: geometry.size.width)
+                }
+            }
         }
         .frame(height: Self.height)
         .background(RoundedRectangle(cornerRadius: 8).fill(.quaternary))
@@ -37,6 +51,41 @@ struct WaveformView: View {
         // 이동·구간 지정은 슬라이더와 입력칸으로도 할 수 있어 VoiceOver 에서는 건너뛴다
         .accessibilityHidden(true)
         .task(id: preview.url) { await loadLevels() }
+    }
+
+    /// 구간 바깥쪽에 붙어 구간 안의 파형을 가리지 않는 손잡이
+    private func trimHandle(
+        _ edge: RingtoneRange.TrimEdge, selection: ClosedRange<TimeInterval>, width: CGFloat
+    ) -> some View {
+        let time = edge == .start ? selection.lowerBound : selection.upperBound
+        let outward = edge == .start ? -Self.handleWidth / 2 : Self.handleWidth / 2
+        return RoundedRectangle(cornerRadius: 3)
+            .fill(.yellow)
+            .overlay {
+                Image(systemName: edge == .start ? "chevron.compact.left" : "chevron.compact.right")
+                    .font(.system(size: 11, weight: .bold))
+                    .foregroundStyle(.black.opacity(0.55))
+            }
+            .frame(width: Self.handleWidth, height: Self.height)
+            .frame(width: Self.handleHitWidth, height: Self.height)
+            .contentShape(Rectangle())
+            .position(x: CGFloat(time / preview.duration) * width + outward, y: Self.height / 2)
+            .gesture(trimGesture(edge, from: time, selection: selection, width: width))
+            .pointerStyle(.columnResize)
+    }
+
+    private func trimGesture(
+        _ edge: RingtoneRange.TrimEdge, from time: TimeInterval, selection: ClosedRange<TimeInterval>, width: CGFloat
+    ) -> some Gesture {
+        // 손잡이 자체가 움직이므로 끈 거리는 움직이지 않는 전역 좌표로 잰다
+        DragGesture(minimumDistance: 0, coordinateSpace: .global)
+            .onChanged { drag in
+                let origin = grabbedTime ?? time
+                if grabbedTime == nil { grabbedTime = time }
+                let target = origin + Double(drag.translation.width / width) * preview.duration
+                onTrim(RingtoneRange.trimmed(selection, moving: edge, to: target, duration: preview.duration))
+            }
+            .onEnded { _ in grabbedTime = nil }
     }
 
     private func loadLevels() async {
@@ -59,41 +108,50 @@ private struct WaveformDrawing {
     let currentTime: TimeInterval
     let duration: TimeInterval
 
+    /// 손잡이와 이어지는 구간 위아래 테두리 두께
+    private static let frameThickness: CGFloat = 2
+
     func draw(in context: GraphicsContext, size: CGSize) {
-        if let selection {
-            let start = x(selection.lowerBound, size), end = x(selection.upperBound, size)
-            context.fill(
-                Path(CGRect(x: start, y: 0, width: end - start, height: size.height)),
-                with: .color(.accentColor.opacity(0.2))
-            )
-        }
         drawBars(in: context, size: size)
+        if let selection {
+            drawSelectionFrame(selection, in: context, size: size)
+        }
         context.fill(
-            Path(CGRect(x: x(currentTime, size) - 1, y: 0, width: 2, height: size.height)),
-            with: .color(.primary)
+            Path(roundedRect: CGRect(x: x(currentTime, size) - 1, y: 0, width: 2, height: size.height), cornerRadius: 1),
+            with: .color(.accentColor)
         )
     }
 
-    /// 선택 구간 안 막대는 강조색, 바깥은 회색
+    /// 구간 안 막대는 선명하게, 바깥은 흐리게 해서 고른 부분이 먼저 보이게 한다
     private func drawBars(in context: GraphicsContext, size: CGSize) {
         guard !levels.isEmpty else { return }
         let slot = size.width / CGFloat(levels.count)
+        let barWidth = max(1, slot * 0.6)
         var inside = Path()
         var outside = Path()
         for (index, level) in levels.enumerated() {
-            let height = max(1, CGFloat(level) * size.height * 0.9)
-            let bar = CGRect(
-                x: CGFloat(index) * slot, y: (size.height - height) / 2, width: max(1, slot * 0.6), height: height
-            )
+            let height = max(barWidth, CGFloat(level) * size.height * 0.8)
+            let bar = CGRect(x: CGFloat(index) * slot, y: (size.height - height) / 2, width: barWidth, height: height)
             let time = (Double(index) + 0.5) / Double(levels.count) * duration
-            if selection?.contains(time) == true {
-                inside.addRect(bar)
+            if selection?.contains(time) ?? true {
+                inside.addRoundedRect(in: bar, cornerSize: CGSize(width: barWidth / 2, height: barWidth / 2))
             } else {
-                outside.addRect(bar)
+                outside.addRoundedRect(in: bar, cornerSize: CGSize(width: barWidth / 2, height: barWidth / 2))
             }
         }
-        context.fill(outside, with: .color(.secondary))
-        context.fill(inside, with: .color(.accentColor))
+        context.fill(outside, with: .color(.secondary.opacity(0.45)))
+        context.fill(inside, with: .color(.primary))
+    }
+
+    private func drawSelectionFrame(_ selection: ClosedRange<TimeInterval>, in context: GraphicsContext, size: CGSize) {
+        // 구간 안을 칠하면 막대가 탁해지므로 QuickTime 처럼 테두리와 막대 밝기 차이로만 구간을 보여 준다
+        let start = x(selection.lowerBound, size)
+        let width = x(selection.upperBound, size) - start
+        let thickness = Self.frameThickness
+        context.fill(Path(CGRect(x: start, y: 0, width: width, height: thickness)), with: .color(.yellow))
+        context.fill(
+            Path(CGRect(x: start, y: size.height - thickness, width: width, height: thickness)), with: .color(.yellow)
+        )
     }
 
     private func x(_ time: TimeInterval, _ size: CGSize) -> CGFloat {

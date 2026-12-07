@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// 오디오 끌어 놓기 → 미리듣기 → 구간 지정 → .m4r 내보내기 → 결과 아이콘 끌어 내기
+/// 오디오 끌어 놓기 → 파형에서 구간 고르기 → .m4r 만들기 → 결과 아이콘 끌어 내기
 struct ContentView: View {
     /// 원본 미리듣기 (원본 파일 경로도 여기서 얻는다)
     @ViewState private var preview: PreviewPlayer?
@@ -17,21 +17,36 @@ struct ContentView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            dropZone
             if let preview {
-                let selection = RingtoneRange.validate(start: startText, end: endText, duration: preview.duration)
-                WaveformView(preview: preview, selection: try? selection.get())
-                PlayerControls(preview: preview)
-                rangeEditor(preview, selection: selection)
+                editor(preview)
+            } else {
+                dropZone
             }
-            if let result {
-                Divider()
-                resultSection(result)
+            if let result { resultSection(result) }
+            if let errorMessage {
+                Label(errorMessage, systemImage: "exclamationmark.triangle.fill")
+                    .foregroundStyle(.red)
             }
-            if let errorMessage { Text(errorMessage).foregroundStyle(.red) }
         }
         .padding(20)
-        .frame(width: 560)
+        .frame(width: 600)
+        // 파일을 연 뒤에도 창 어디에나 다른 파일을 끌어다 놓을 수 있다
+        .overlay {
+            if isDropTargeted, preview != nil {
+                RoundedRectangle(cornerRadius: 12)
+                    .strokeBorder(Color.accentColor, lineWidth: 3)
+                    .padding(6)
+                    .allowsHitTesting(false)
+            }
+        }
+        .navigationTitle(preview?.url.lastPathComponent ?? "iPhoneRingtones")
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                Button("파일 열기", systemImage: "folder") { isImporterPresented = true }
+                    .keyboardShortcut("o")
+                    .help("오디오 파일 열기 (⌘O)")
+            }
+        }
         .dropDestination(for: URL.self) { urls, _ in
             guard let url = urls.first else { return false }
             load(url)
@@ -43,32 +58,61 @@ struct ContentView: View {
             case .failure(let error): errorMessage = error.localizedDescription
             }
         }
+        // Dock 아이콘에 끌어 놓기·Finder "다음으로 열기"로 받은 파일을 새 창 대신 이 창에서 연다
+        .onOpenURL { load($0) }
+        .handlesExternalEvents(preferring: ["*"], allowing: ["*"])
     }
 
+    /// 파일이 없을 때만 보이는 첫 화면
     private var dropZone: some View {
-        VStack(spacing: 8) {
+        VStack(spacing: 10) {
             Image(systemName: "waveform")
-                .font(.largeTitle)
-                .foregroundStyle(.secondary)
+                .font(.system(size: 44, weight: .light))
+                .foregroundStyle(isDropTargeted ? Color.accentColor : .secondary)
                 .accessibilityHidden(true)
-            Text(preview?.url.lastPathComponent ?? "오디오 파일을 여기에 끌어다 놓으세요")
-                .font(.headline)
+            Text("오디오 파일을 끌어다 놓으세요")
+                .font(.title3.weight(.semibold))
+            Text("곡에서 원하는 구간을 골라 iPhone 벨소리(.m4r)로 만듭니다")
+                .font(.callout)
+                .foregroundStyle(.secondary)
             Button("파일 열기…") { isImporterPresented = true }
+                .controlSize(.large)
+                .padding(.top, 6)
         }
-        .frame(maxWidth: .infinity, minHeight: 130)
+        .frame(maxWidth: .infinity, minHeight: 240)
         .background {
-            RoundedRectangle(cornerRadius: 12)
+            RoundedRectangle(cornerRadius: 14)
+                .fill(isDropTargeted ? Color.accentColor.opacity(0.08) : Color.clear)
+        }
+        .overlay {
+            RoundedRectangle(cornerRadius: 14)
                 .strokeBorder(
-                    isDropTargeted ? Color.accentColor : .secondary,
-                    style: StrokeStyle(lineWidth: 2, dash: [6])
+                    isDropTargeted ? Color.accentColor : Color.secondary.opacity(0.5),
+                    style: StrokeStyle(lineWidth: 2, dash: [7, 5])
                 )
         }
+    }
+
+    private func editor(_ preview: PreviewPlayer) -> some View {
+        let selection = RingtoneRange.validate(start: startText, end: endText, duration: preview.duration)
+        return VStack(alignment: .leading, spacing: 14) {
+            WaveformView(preview: preview, selection: try? selection.get()) { range in
+                // shortcut: 입력칸과 같은 0.1초 단위로 맞춰 아주 짧은 곡에선 손잡이가 몇 pt씩 움직인다, 더 촘촘해야 하면 구간을 Double 상태로 들 것
+                startText = RingtoneRange.format(range.lowerBound)
+                endText = RingtoneRange.format(range.upperBound)
+            }
+            PlayerControls(preview: preview)
+            rangeEditor(preview, selection: selection)
+        }
+        // 제목 막대에 원본 파일 아이콘을 띄워 Finder 처럼 문서를 다루게 한다
+        .navigationDocument(preview.url)
     }
 
     private func rangeEditor(
         _ preview: PreviewPlayer, selection: Result<ClosedRange<TimeInterval>, RingtoneRange.Problem>
     ) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
+        let isValid = (try? selection.get()) != nil
+        return VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 20) {
                 timeField("시작", text: $startText, preview: preview)
                 timeField("끝", text: $endText, preview: preview)
@@ -78,21 +122,33 @@ struct ContentView: View {
                     .help("시작 부분 최대 \(Int(RingtoneExporter.maxFadeDuration))초 동안 소리를 서서히 키웁니다")
                 Toggle("페이드 아웃", isOn: $shouldFadeOut)
                     .help("끝 부분 최대 \(Int(RingtoneExporter.maxFadeDuration))초 동안 소리를 서서히 줄입니다")
+                Spacer()
+                selectionSummary(selection)
             }
             HStack(spacing: 12) {
                 selectionPreviewButton(preview, selection: selection)
-                Button("벨소리 만들기") {
+                Spacer()
+                if isExporting { ProgressView().controlSize(.small) }
+                Button("벨소리 만들기", systemImage: "bell.badge.fill") {
                     if case .success(let range) = selection { export(range) }
                 }
-                .disabled(isExporting || (try? selection.get()) == nil)
-                if isExporting { ProgressView().controlSize(.small) }
-                switch selection {
-                case .success(let range):
-                    Text("길이 \(RingtoneRange.format(range.upperBound - range.lowerBound))초")
-                case .failure(let problem):
-                    Text(problem.message).foregroundStyle(.red)
-                }
+                .buttonStyle(.borderedProminent)
+                .disabled(isExporting || !isValid)
             }
+        }
+    }
+
+    /// 구간 길이, 또는 입력이 잘못됐을 때 그 이유
+    @ViewBuilder
+    private func selectionSummary(_ selection: Result<ClosedRange<TimeInterval>, RingtoneRange.Problem>) -> some View {
+        switch selection {
+        case .success(let range):
+            Text("길이 \(RingtoneRange.format(range.upperBound - range.lowerBound))초")
+                .foregroundStyle(.secondary)
+                .monospacedDigit()
+        case .failure(let problem):
+            Label(problem.message, systemImage: "exclamationmark.circle.fill")
+                .foregroundStyle(.red)
         }
     }
 
@@ -117,7 +173,10 @@ struct ContentView: View {
     private func timeField(_ title: String, text: Binding<String>, preview: PreviewPlayer) -> some View {
         HStack(spacing: 6) {
             Text(title)
-            TextField(title, text: text).frame(width: 64)
+            TextField(title, text: text)
+                .multilineTextAlignment(.trailing)
+                .monospacedDigit()
+                .frame(width: 64)
             Text("초")
             Button("현재 위치") { text.wrappedValue = RingtoneRange.format(preview.currentTime) }
                 .help("미리듣기 위치를 \(title) 시간으로 씁니다")
@@ -127,18 +186,24 @@ struct ContentView: View {
 
     private func resultSection(_ result: PreviewPlayer) -> some View {
         VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 12) {
+            Divider()
+            HStack(spacing: 14) {
                 FileDragSource(url: result.url)
-                    .frame(width: 64, height: 64)
+                    .frame(width: 56, height: 56)
                     .accessibilityLabel("벨소리 파일 \(result.url.lastPathComponent)")
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(result.url.lastPathComponent).bold()
-                    Text("아이콘을 Finder나 음악 앱으로 끌어다 놓아 저장하세요.")
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(result.url.lastPathComponent)
+                        .font(.headline)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                    Text("\(RingtoneRange.format(result.duration))초 · 아이콘을 Finder나 음악 앱으로 끌어다 놓으세요")
+                        .font(.callout)
                         .foregroundStyle(.secondary)
                 }
                 Spacer()
                 // 끌어 놓기를 못 쓰는 키보드·VoiceOver 사용자를 위한 대체 경로
                 Button("저장…") { save(result.url) }
+                    .keyboardShortcut("s")
             }
             // 만들어진 파일(페이드 포함)을 그대로 들어 본다
             PlayerControls(preview: result)
