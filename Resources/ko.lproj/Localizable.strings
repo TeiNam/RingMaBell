@@ -1,0 +1,53 @@
+/* 화면 문구 한국어 번역. 키는 코드에 쓴 영어 원문이다 (시스템 언어가 한국어가 아니면 영어 원문이 그대로 보인다). */
+
+/* 창 */
+"Ringtone Maker" = "벨소리 메이커";
+"Open File" = "파일 열기";
+"Open an audio file (⌘O)" = "오디오 파일 열기 (⌘O)";
+
+/* 첫 화면 */
+"Drop an audio file here" = "오디오 파일을 끌어다 놓으세요";
+"Pick a part of a song and turn it into an iPhone ringtone (.m4r)" = "곡에서 원하는 구간을 골라 iPhone 벨소리(.m4r)로 만듭니다";
+"Open File…" = "파일 열기…";
+
+/* 미리듣기 */
+"Play" = "재생";
+"Pause" = "일시 정지";
+"Playback Position" = "재생 위치";
+"%@ / %@ s" = "%@ / %@초";
+
+/* 구간 */
+"Start" = "시작";
+"End" = "끝";
+"s" = "초";
+"Current Time" = "현재 위치";
+"Use the current playback position as the start" = "미리듣기 위치를 시작 시간으로 씁니다";
+"Use the current playback position as the end" = "미리듣기 위치를 끝 시간으로 씁니다";
+"Set Start to Current Time" = "현재 위치를 시작 시간으로";
+"Set End to Current Time" = "현재 위치를 끝 시간으로";
+"Fade In" = "페이드 인";
+"Fade Out" = "페이드 아웃";
+"Gradually raise the volume over up to the first %lld seconds" = "시작 부분 최대 %lld초 동안 소리를 서서히 키웁니다";
+"Gradually lower the volume over up to the last %lld seconds" = "끝 부분 최대 %lld초 동안 소리를 서서히 줄입니다";
+"Length: %@ s" = "길이 %@초";
+"Preview Selection" = "구간 미리듣기";
+"Stop Preview" = "미리듣기 정지";
+"Listen to the selection with the fade settings applied" = "선택 구간을 페이드 설정대로 들어 봅니다";
+"Make Ringtone" = "벨소리 만들기";
+
+/* 입력 검증 */
+"Enter the start and end as numbers of seconds." = "시작·끝 시간은 초 단위 숫자로 입력하세요.";
+"The end must come after the start." = "끝 시간은 시작 시간보다 뒤여야 합니다.";
+"Ringtones can be up to %lld seconds long." = "벨소리는 최대 %lld초까지 만들 수 있습니다.";
+
+/* 결과 */
+"Ringtone file %@" = "벨소리 파일 %@";
+"%@ s · Drag the icon to Finder or the Music app" = "%@초 · 아이콘을 Finder나 음악 앱으로 끌어다 놓으세요";
+"Save…" = "저장…";
+
+/* 오류 */
+"Can't open the audio file: %@" = "오디오 파일을 열 수 없습니다: %@";
+"Couldn't make the ringtone: %@" = "벨소리를 만들지 못했습니다: %@";
+"Couldn't save: %@" = "저장하지 못했습니다: %@";
+"This file can't be turned into a ringtone." = "이 파일은 벨소리로 변환할 수 없습니다.";
+"Can't draw the waveform" = "파형을 그릴 수 없습니다";

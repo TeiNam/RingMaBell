@@ -96,7 +96,7 @@ struct WaveformView: View {
         } catch is CancellationError {
             // 다른 파일을 열어 취소됨 — 새 파일의 작업이 다시 그린다
         } catch {
-            failure = "파형을 그릴 수 없습니다"
+            failure = String(localized: "Can't draw the waveform")
         }
     }
 }

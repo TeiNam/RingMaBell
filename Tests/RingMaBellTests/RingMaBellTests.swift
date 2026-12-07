@@ -1,6 +1,6 @@
 import AVFoundation
 import Testing
-@testable import iPhoneRingtones
+@testable import RingMaBell
 
 struct RingtoneRangeTests {
     @Test func clampsRangeToTrack() throws {
@@ -142,6 +142,26 @@ struct PreviewPlayerTests {
         #expect(preview.isPlaying)
         preview.stop()
     }
+}
+
+struct LocalizationTests {
+    /// 번역의 자리 표시자(%@, %lld)가 원문과 다르면 문구가 깨지거나 앱이 죽는다
+    @Test func koreanTranslationsMatchTheirEnglishKeys() throws {
+        let file = URL(filePath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .appending(path: "Resources/ko.lproj/Localizable.strings")
+        let table = try String(contentsOf: file, encoding: .utf8).propertyListFromStringsFileFormat()
+        #expect(!table.isEmpty)
+        for (key, value) in table {
+            #expect(placeholders(in: key) == placeholders(in: value), "자리 표시자가 다르다: \(key)")
+            #expect(key.firstMatch(of: /\p{Hangul}/) == nil, "원문 키는 영어여야 한다: \(key)")
+            #expect(!value.isEmpty, "번역이 비었다: \(key)")
+        }
+    }
+}
+
+private func placeholders(in text: String) -> [String] {
+    text.matches(of: /%(?:lld|@)/).map { String($0.output) }
 }
 
 /// 테스트용 440Hz 사인파 오디오 파일. amplitude 는 시각(초)별 음량(0...1)

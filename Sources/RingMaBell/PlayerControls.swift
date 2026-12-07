@@ -7,21 +7,18 @@ struct PlayerControls: View {
     private static let refreshInterval = Duration.milliseconds(100)
 
     var body: some View {
+        // 위치를 그대로 두고 멈추므로 '정지'가 아니라 '일시 정지'다
+        let title: LocalizedStringKey = preview.isPlaying ? "Pause" : "Play"
         HStack(spacing: 12) {
-            // 위치를 그대로 두고 멈추므로 '정지'가 아니라 '일시 정지'다
-            Button(
-                preview.isPlaying ? "일시 정지" : "재생",
-                systemImage: preview.isPlaying ? "pause.fill" : "play.fill",
-                action: preview.togglePlayback
-            )
-            .labelStyle(.iconOnly)
-            .buttonStyle(.borderless)
-            .font(.title2)
-            .frame(width: 28)
-            .help(preview.isPlaying ? "일시 정지" : "재생")
+            Button(title, systemImage: preview.isPlaying ? "pause.fill" : "play.fill", action: preview.togglePlayback)
+                .labelStyle(.iconOnly)
+                .buttonStyle(.borderless)
+                .font(.title2)
+                .frame(width: 28)
+                .help(title)
             Slider(value: position, in: 0...preview.duration)
-                .accessibilityLabel("재생 위치")
-            Text("\(RingtoneRange.format(preview.currentTime)) / \(RingtoneRange.format(preview.duration))초")
+                .accessibilityLabel("Playback Position")
+            Text("\(RingtoneRange.format(preview.currentTime)) / \(RingtoneRange.format(preview.duration)) s")
                 .font(.callout)
                 .foregroundStyle(.secondary)
                 .monospacedDigit()
