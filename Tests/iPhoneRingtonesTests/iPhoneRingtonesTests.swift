@@ -29,6 +29,25 @@ struct RingtoneRangeTests {
     func rejectsInvalidInput(start: String, end: String, problem: RingtoneRange.Problem) {
         #expect(RingtoneRange.validate(start: start, end: end, duration: 100) == .failure(problem))
     }
+
+    @Test(arguments: [
+        // (구간, 끄는 손잡이, 목표 시각, 곡 길이, 기대 구간)
+        (10.0...20.0, RingtoneRange.TrimEdge.start, 12.0, 100.0, 12.0...20.0),
+        (10.0...20.0, .start, 25.0, 100.0, 19.9...20.0), // 끝 손잡이를 넘지 않는다
+        (10.0...20.0, .start, -5.0, 100.0, 0.0...20.0), // 곡 처음 앞으로 가지 않는다
+        (50.0...60.0, .start, 5.0, 100.0, 20.0...60.0), // 최대 40초
+        (10.0...20.0, .end, 150.0, 30.0, 10.0...30.0), // 곡 끝 뒤로 가지 않는다
+        (10.0...20.0, .end, 70.0, 100.0, 10.0...50.0), // 최대 40초
+        (10.0...20.0, .end, 5.0, 100.0, 10.0...10.1), // 시작 손잡이를 넘지 않는다
+    ])
+    func trimKeepsHandlesInsideLimits(
+        range: ClosedRange<Double>, edge: RingtoneRange.TrimEdge, time: Double, duration: Double,
+        expected: ClosedRange<Double>
+    ) {
+        let trimmed = RingtoneRange.trimmed(range, moving: edge, to: time, duration: duration)
+        #expect(abs(trimmed.lowerBound - expected.lowerBound) < 1e-9)
+        #expect(abs(trimmed.upperBound - expected.upperBound) < 1e-9)
+    }
 }
 
 struct RingtoneExporterTests {
