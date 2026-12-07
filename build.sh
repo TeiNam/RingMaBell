@@ -29,10 +29,14 @@ cp "$BINARY" "$APP_DIR/Contents/MacOS/$APP_NAME"
 # 화면 문구 번역 (en: 코드의 영어 원문, ko: 한국어 번역)
 cp -R Resources/*.lproj "$APP_DIR/Contents/Resources/"
 
-# 앱 아이콘: 코드로 그린 PNG 세트를 iconutil 로 .icns 로 묶는다 (asset catalog 를 만드는 actool 은 Xcode 에만 있다)
+# 앱 아이콘: 1024px 원본을 크기별로 줄여 iconutil 로 .icns 로 묶는다 (asset catalog 를 만드는 actool 은 Xcode 에만 있다)
 ICONSET="build/AppIcon.iconset"
 rm -rf "$ICONSET"
-swift scripts/make-icon.swift "$ICONSET"
+mkdir -p "$ICONSET"
+for size in 16 32 128 256 512; do
+    sips -z "$size" "$size" Resources/AppIcon.png --out "$ICONSET/icon_${size}x${size}.png" >/dev/null
+    sips -z $((size * 2)) $((size * 2)) Resources/AppIcon.png --out "$ICONSET/icon_${size}x${size}@2x.png" >/dev/null
+done
 iconutil -c icns "$ICONSET" -o "$APP_DIR/Contents/Resources/AppIcon.icns"
 
 cat >"$APP_DIR/Contents/Info.plist" <<PLIST
