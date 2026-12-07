@@ -3,7 +3,7 @@
 ![Swift](https://img.shields.io/badge/Swift-6.2-F05138.svg)
 ![SwiftUI](https://img.shields.io/badge/SwiftUI-macOS%2015%2B-0D96F6.svg)
 ![AVFoundation](https://img.shields.io/badge/AVFoundation-Audio-555555.svg)
-![Universal](https://img.shields.io/badge/Universal-arm64%20%7C%20x86__64-000000.svg)
+![Apple Silicon](https://img.shields.io/badge/Apple%20Silicon-arm64-000000.svg)
 ![GitHub Actions](https://img.shields.io/badge/GitHub%20Actions-CI/CD-2088FF.svg)
 [![License: CC BY-NC-SA 4.0](https://img.shields.io/badge/License-CC%20BY--NC--SA%204.0-lightgrey.svg)](https://creativecommons.org/licenses/by-nc-sa/4.0/)
 
@@ -26,7 +26,7 @@ Xcode 없이 Command Line Tools 만으로 빌드합니다.
 
 ## 요구 사항
 
-- macOS 15 이상 (Apple Silicon 과 Intel 을 모두 지원하는 Universal 앱)
+- macOS 15 이상, Apple Silicon(M1 이상) Mac. Intel Mac 은 지원하지 않습니다.
 - 빌드할 때: Xcode Command Line Tools (Swift 6.2 이상). Swift 6.4.2 / macOS 27.2 SDK 에서 확인했습니다. 설치되어 있지 않으면 `xcode-select --install` 로 설치합니다.
 
 ## 빌드와 실행
@@ -39,7 +39,7 @@ open build/RingMaBell.app
 `build.sh` 는 다음 순서로 동작합니다.
 
 1. `swift test` 로 테스트를 실행합니다.
-2. `swift build -c release --arch arm64 --arch x86_64` 로 Universal 바이너리를 빌드합니다.
+2. `swift build -c release --arch arm64` 로 Apple Silicon 용 바이너리를 빌드합니다.
 3. `scripts/make-icon.swift` 가 앱 아이콘을 그리고 `iconutil` 로 `.icns` 를 만듭니다.
 4. Info.plist 를 포함한 `.app` 번들을 만들고 ad-hoc 서명합니다.
 5. `scripts/make-dmg.sh` 가 앱과 Applications 바로가기를 담은 배포용 DMG 를 만듭니다.

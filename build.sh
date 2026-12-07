@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# RingMaBell.app 빌드 — Xcode 없이 Command Line Tools 만으로 arm64 + x86_64 Universal 번들을 만든다.
+# RingMaBell.app 빌드 — Xcode 없이 Command Line Tools 만으로 Apple Silicon(arm64) 전용 번들을 만든다.
 # 사용법: ./build.sh   →   테스트 후 build/RingMaBell.app 과 배포용 build/RingMaBell.dmg 생성
 set -euo pipefail
 
@@ -18,7 +18,8 @@ APP_DIR="build/$APP_NAME.app"
 TOOLCHAIN_USR="$(dirname "$(dirname "$(xcrun --find swift)")")"
 swift test -Xswiftc -plugin-path -Xswiftc "$TOOLCHAIN_USR/lib/swift/host/plugins/testing"
 
-BUILD_FLAGS=(-c release --arch arm64 --arch x86_64)
+# Intel(x86_64)은 지원하지 않는다. 어느 Mac 에서 빌드하든 arm64 로 만든다
+BUILD_FLAGS=(-c release --arch arm64)
 swift build "${BUILD_FLAGS[@]}"
 BINARY="$(swift build "${BUILD_FLAGS[@]}" --show-bin-path)/$PRODUCT"
 
