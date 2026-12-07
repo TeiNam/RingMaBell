@@ -57,6 +57,15 @@ enum RingtoneRange {
         }
     }
 
+    /// 노란 상자를 통째로 끌었을 때의 새 구간. 길이는 그대로 두고 곡 처음·끝을 넘지 않게 맞춘다.
+    static func moved(
+        _ range: ClosedRange<TimeInterval>, by offset: TimeInterval, duration: TimeInterval
+    ) -> ClosedRange<TimeInterval> {
+        let length = range.upperBound - range.lowerBound
+        let start = min(max(range.lowerBound + offset, 0), max(0, duration - length))
+        return start...(start + length)
+    }
+
     /// 화면과 입력창에 쓰는 초 표기 (소수 첫째 자리, 항상 '.' 소수점)
     static func format(_ seconds: TimeInterval) -> String {
         String(format: "%.1f", seconds)
