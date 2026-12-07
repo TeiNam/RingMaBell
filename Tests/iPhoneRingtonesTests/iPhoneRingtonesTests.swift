@@ -87,6 +87,44 @@ struct WaveformTests {
     }
 }
 
+/// 실제로 재생하므로 오디오 장치가 없을 수 있는 CI 에서는 건너뛴다. 무음 파일이라 로컬에서도 소리는 나지 않는다.
+/// 재생기는 동시에 하나만 재생되므로 차례로 돌린다.
+@MainActor
+@Suite(.serialized, .enabled(if: ProcessInfo.processInfo.environment["CI"] == nil))
+struct PreviewPlayerTests {
+    @Test func selectionPreviewStopsAtRangeEnd() async throws {
+        let source = try makeTone(seconds: 3) { _ in 0 }
+        defer { try? FileManager.default.removeItem(at: source) }
+        let preview = try PreviewPlayer(url: source)
+
+        preview.playSelection(1...1.5, fadeIn: true, fadeOut: true)
+        #expect(preview.isPlayingSelection)
+        #expect(abs(preview.currentTime - 1) < 0.1)
+
+        try await Task.sleep(for: .seconds(1))
+        #expect(!preview.isPlaying)
+        #expect(!preview.isPlayingSelection)
+        #expect(abs(preview.currentTime - 1.5) < 0.15)
+    }
+
+    @Test func manualStopCancelsSelectionPreview() async throws {
+        let source = try makeTone(seconds: 3) { _ in 0 }
+        defer { try? FileManager.default.removeItem(at: source) }
+        let preview = try PreviewPlayer(url: source)
+
+        preview.playSelection(0...1, fadeIn: false, fadeOut: true)
+        preview.stop()
+        #expect(!preview.isPlayingSelection)
+
+        // 예약 작업이 남아 있으면 이전 구간 끝(1초)에서 이어진 보통 재생을 멈춰 버린다
+        preview.togglePlayback()
+        try await Task.sleep(for: .seconds(1.3))
+        preview.refresh()
+        #expect(preview.isPlaying)
+        preview.stop()
+    }
+}
+
 /// 테스트용 440Hz 사인파 오디오 파일. amplitude 는 시각(초)별 음량(0...1)
 private func makeTone(seconds: Double, amplitude: (Double) -> Float = { _ in 1 }) throws -> URL {
     let format = try #require(AVAudioFormat(standardFormatWithSampleRate: 44_100, channels: 1))
