@@ -1,6 +1,7 @@
 import SwiftUI
 
-/// 오디오 끌어 놓기 → 파형에서 구간 고르기 → .m4r 만들기 → 결과 아이콘 끌어 내기
+/// 오디오 끌어 놓기 → 파형에서 구간 고르기 → .m4r 만들기 → 결과 아이콘 끌어 내기.
+/// 화면 문구는 영어 원문이고, 한국어는 Resources/ko.lproj/Localizable.strings 의 번역을 쓴다.
 struct ContentView: View {
     /// 원본 미리듣기 (원본 파일 경로도 여기서 얻는다)
     @ViewState private var preview: PreviewPlayer?
@@ -39,12 +40,13 @@ struct ContentView: View {
                     .allowsHitTesting(false)
             }
         }
-        .navigationTitle(preview?.url.lastPathComponent ?? "iPhoneRingtones")
+        .navigationTitle(preview?.url.lastPathComponent ?? "RingMaBell")
+        .navigationSubtitle("Ringtone Maker")
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
-                Button("파일 열기", systemImage: "folder") { isImporterPresented = true }
+                Button("Open File", systemImage: "folder") { isImporterPresented = true }
                     .keyboardShortcut("o")
-                    .help("오디오 파일 열기 (⌘O)")
+                    .help("Open an audio file (⌘O)")
             }
         }
         .dropDestination(for: URL.self) { urls, _ in
@@ -70,12 +72,12 @@ struct ContentView: View {
                 .font(.system(size: 44, weight: .light))
                 .foregroundStyle(isDropTargeted ? Color.accentColor : .secondary)
                 .accessibilityHidden(true)
-            Text("오디오 파일을 끌어다 놓으세요")
+            Text("Drop an audio file here")
                 .font(.title3.weight(.semibold))
-            Text("곡에서 원하는 구간을 골라 iPhone 벨소리(.m4r)로 만듭니다")
+            Text("Pick a part of a song and turn it into an iPhone ringtone (.m4r)")
                 .font(.callout)
                 .foregroundStyle(.secondary)
-            Button("파일 열기…") { isImporterPresented = true }
+            Button("Open File…") { isImporterPresented = true }
                 .controlSize(.large)
                 .padding(.top, 6)
         }
@@ -112,16 +114,23 @@ struct ContentView: View {
         _ preview: PreviewPlayer, selection: Result<ClosedRange<TimeInterval>, RingtoneRange.Problem>
     ) -> some View {
         let isValid = (try? selection.get()) != nil
+        let maxFade = Int(RingtoneExporter.maxFadeDuration)
         return VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 20) {
-                timeField("시작", text: $startText, preview: preview)
-                timeField("끝", text: $endText, preview: preview)
+                timeField(
+                    "Start", text: $startText, preview: preview,
+                    help: "Use the current playback position as the start", label: "Set Start to Current Time"
+                )
+                timeField(
+                    "End", text: $endText, preview: preview,
+                    help: "Use the current playback position as the end", label: "Set End to Current Time"
+                )
             }
             HStack(spacing: 16) {
-                Toggle("페이드 인", isOn: $shouldFadeIn)
-                    .help("시작 부분 최대 \(Int(RingtoneExporter.maxFadeDuration))초 동안 소리를 서서히 키웁니다")
-                Toggle("페이드 아웃", isOn: $shouldFadeOut)
-                    .help("끝 부분 최대 \(Int(RingtoneExporter.maxFadeDuration))초 동안 소리를 서서히 줄입니다")
+                Toggle("Fade In", isOn: $shouldFadeIn)
+                    .help("Gradually raise the volume over up to the first \(maxFade) seconds")
+                Toggle("Fade Out", isOn: $shouldFadeOut)
+                    .help("Gradually lower the volume over up to the last \(maxFade) seconds")
                 Spacer()
                 selectionSummary(selection)
             }
@@ -129,7 +138,7 @@ struct ContentView: View {
                 selectionPreviewButton(preview, selection: selection)
                 Spacer()
                 if isExporting { ProgressView().controlSize(.small) }
-                Button("벨소리 만들기", systemImage: "bell.badge.fill") {
+                Button("Make Ringtone", systemImage: "bell.badge.fill") {
                     if case .success(let range) = selection { export(range) }
                 }
                 .buttonStyle(.borderedProminent)
@@ -143,7 +152,7 @@ struct ContentView: View {
     private func selectionSummary(_ selection: Result<ClosedRange<TimeInterval>, RingtoneRange.Problem>) -> some View {
         switch selection {
         case .success(let range):
-            Text("길이 \(RingtoneRange.format(range.upperBound - range.lowerBound))초")
+            Text("Length: \(RingtoneRange.format(range.upperBound - range.lowerBound)) s")
                 .foregroundStyle(.secondary)
                 .monospacedDigit()
         case .failure(let problem):
@@ -156,10 +165,8 @@ struct ContentView: View {
     private func selectionPreviewButton(
         _ preview: PreviewPlayer, selection: Result<ClosedRange<TimeInterval>, RingtoneRange.Problem>
     ) -> some View {
-        Button(
-            preview.isPlayingSelection ? "미리듣기 정지" : "구간 미리듣기",
-            systemImage: preview.isPlayingSelection ? "stop.fill" : "play.fill"
-        ) {
+        let title: LocalizedStringKey = preview.isPlayingSelection ? "Stop Preview" : "Preview Selection"
+        return Button(title, systemImage: preview.isPlayingSelection ? "stop.fill" : "play.fill") {
             if preview.isPlayingSelection {
                 preview.stop()
             } else if case .success(let range) = selection {
@@ -167,20 +174,23 @@ struct ContentView: View {
             }
         }
         .disabled((try? selection.get()) == nil)
-        .help("선택 구간을 페이드 설정대로 들어 봅니다")
+        .help("Listen to the selection with the fade settings applied")
     }
 
-    private func timeField(_ title: String, text: Binding<String>, preview: PreviewPlayer) -> some View {
+    private func timeField(
+        _ title: LocalizedStringKey, text: Binding<String>, preview: PreviewPlayer,
+        help: LocalizedStringKey, label: LocalizedStringKey
+    ) -> some View {
         HStack(spacing: 6) {
             Text(title)
             TextField(title, text: text)
                 .multilineTextAlignment(.trailing)
                 .monospacedDigit()
                 .frame(width: 64)
-            Text("초")
-            Button("현재 위치") { text.wrappedValue = RingtoneRange.format(preview.currentTime) }
-                .help("미리듣기 위치를 \(title) 시간으로 씁니다")
-                .accessibilityLabel("현재 위치를 \(title) 시간으로")
+            Text("s")
+            Button("Current Time") { text.wrappedValue = RingtoneRange.format(preview.currentTime) }
+                .help(help)
+                .accessibilityLabel(label)
         }
     }
 
@@ -190,19 +200,19 @@ struct ContentView: View {
             HStack(spacing: 14) {
                 FileDragSource(url: result.url)
                     .frame(width: 56, height: 56)
-                    .accessibilityLabel("벨소리 파일 \(result.url.lastPathComponent)")
+                    .accessibilityLabel("Ringtone file \(result.url.lastPathComponent)")
                 VStack(alignment: .leading, spacing: 3) {
                     Text(result.url.lastPathComponent)
                         .font(.headline)
                         .lineLimit(1)
                         .truncationMode(.middle)
-                    Text("\(RingtoneRange.format(result.duration))초 · 아이콘을 Finder나 음악 앱으로 끌어다 놓으세요")
+                    Text("\(RingtoneRange.format(result.duration)) s · Drag the icon to Finder or the Music app")
                         .font(.callout)
                         .foregroundStyle(.secondary)
                 }
                 Spacer()
                 // 끌어 놓기를 못 쓰는 키보드·VoiceOver 사용자를 위한 대체 경로
-                Button("저장…") { save(result.url) }
+                Button("Save…") { save(result.url) }
                     .keyboardShortcut("s")
             }
             // 만들어진 파일(페이드 포함)을 그대로 들어 본다
@@ -222,7 +232,7 @@ struct ContentView: View {
             endText = RingtoneRange.format(min(newPreview.duration, RingtoneRange.maxLength))
             errorMessage = nil
         } catch {
-            errorMessage = "오디오 파일을 열 수 없습니다: \(url.lastPathComponent)"
+            errorMessage = String(localized: "Can't open the audio file: \(url.lastPathComponent)")
         }
     }
 
@@ -242,7 +252,7 @@ struct ContentView: View {
                 guard preview?.url == source else { return }
                 result = try PreviewPlayer(url: output)
             } catch {
-                errorMessage = "벨소리를 만들지 못했습니다: \(error.localizedDescription)"
+                errorMessage = String(localized: "Couldn't make the ringtone: \(error.localizedDescription)")
             }
         }
     }
@@ -255,7 +265,7 @@ struct ContentView: View {
             // 원자적 쓰기: 덮어쓰기 도중 실패해도 기존 파일이 깨진 채 남지 않는다
             try Data(contentsOf: url).write(to: destination, options: .atomic)
         } catch {
-            errorMessage = "저장하지 못했습니다: \(error.localizedDescription)"
+            errorMessage = String(localized: "Couldn't save: \(error.localizedDescription)")
         }
     }
 }

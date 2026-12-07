@@ -8,6 +8,7 @@ on:
     # 앱 결과물에 영향을 주는 파일만. 문서·테스트만 바뀌면 돌지 않는다 (아래 APP_PATHS 와 같게 유지)
     paths:
       - "Sources/**"
+      - "Resources/**"
       - "Package.swift"
       - "build.sh"
       - "scripts/make-icon.swift"
@@ -30,8 +31,8 @@ jobs:
   release:
     runs-on: macos-26
     env:
-      APP_NAME: iPhoneRingtones # build.sh 의 APP_NAME 과 같게 유지
-      APP_PATHS: Sources Package.swift build.sh scripts/make-icon.swift scripts/make-dmg.sh
+      APP_NAME: RingMaBell # build.sh 의 APP_NAME 과 같게 유지
+      APP_PATHS: Sources Resources Package.swift build.sh scripts/make-icon.swift scripts/make-dmg.sh
     steps:
       - uses: actions/checkout@v7
         with:

@@ -3,7 +3,7 @@ import AVFoundation
 /// 원본 오디오의 구간을 AAC 로 인코딩해 iPhone 벨소리(.m4r)로 저장한다.
 enum RingtoneExporter {
     struct UnsupportedSource: LocalizedError {
-        var errorDescription: String? { "이 파일은 벨소리로 변환할 수 없습니다." }
+        var errorDescription: String? { String(localized: "This file can't be turned into a ringtone.") }
     }
 
     /// 페이드 인·아웃 길이

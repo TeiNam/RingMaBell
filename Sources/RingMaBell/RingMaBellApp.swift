@@ -5,7 +5,7 @@ import SwiftUI
 typealias ViewState = SwiftUI.State
 
 @main
-struct iPhoneRingtonesApp: App {
+struct RingMaBellApp: App {
     var body: some Scene {
         // 제목을 비워 두면 창 제목이 번들 이름(build.sh 의 APP_NAME)을 따른다
         WindowGroup {

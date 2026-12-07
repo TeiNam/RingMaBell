@@ -14,9 +14,9 @@ enum RingtoneRange {
 
         var message: String {
             switch self {
-            case .notANumber: "시작·끝 시간은 초 단위 숫자로 입력하세요."
-            case .endNotAfterStart: "끝 시간은 시작 시간보다 뒤여야 합니다."
-            case .tooLong: "벨소리는 최대 \(Int(RingtoneRange.maxLength))초까지 만들 수 있습니다."
+            case .notANumber: String(localized: "Enter the start and end as numbers of seconds.")
+            case .endNotAfterStart: String(localized: "The end must come after the start.")
+            case .tooLong: String(localized: "Ringtones can be up to \(Int(RingtoneRange.maxLength)) seconds long.")
             }
         }
     }
