@@ -48,6 +48,21 @@ struct RingtoneRangeTests {
         #expect(abs(trimmed.lowerBound - expected.lowerBound) < 1e-9)
         #expect(abs(trimmed.upperBound - expected.upperBound) < 1e-9)
     }
+
+    @Test(arguments: [
+        // (구간, 옮길 거리, 곡 길이, 기대 구간) — 길이는 늘 그대로
+        (10.0...20.0, 5.0, 100.0, 15.0...25.0),
+        (10.0...20.0, -15.0, 100.0, 0.0...10.0), // 곡 처음 앞으로 가지 않는다
+        (10.0...20.0, 90.0, 100.0, 90.0...100.0), // 곡 끝 뒤로 가지 않는다
+        (0.0...30.0, 10.0, 20.0, 0.0...30.0), // 구간이 곡보다 길면 처음에 붙는다
+    ])
+    func moveKeepsLengthInsideTrack(
+        range: ClosedRange<Double>, offset: Double, duration: Double, expected: ClosedRange<Double>
+    ) {
+        let moved = RingtoneRange.moved(range, by: offset, duration: duration)
+        #expect(abs(moved.lowerBound - expected.lowerBound) < 1e-9)
+        #expect(abs(moved.upperBound - expected.upperBound) < 1e-9)
+    }
 }
 
 struct RingtoneExporterTests {

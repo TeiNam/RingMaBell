@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# RingMaBell.app 빌드 — Xcode 없이 Command Line Tools 만으로 arm64 + x86_64 Universal 번들을 만든다.
+# RingMaBell.app 빌드 — Xcode 없이 Command Line Tools 만으로 Apple Silicon(arm64) 전용 번들을 만든다.
 # 사용법: ./build.sh   →   테스트 후 build/RingMaBell.app 과 배포용 build/RingMaBell.dmg 생성
 set -euo pipefail
 
@@ -18,7 +18,8 @@ APP_DIR="build/$APP_NAME.app"
 TOOLCHAIN_USR="$(dirname "$(dirname "$(xcrun --find swift)")")"
 swift test -Xswiftc -plugin-path -Xswiftc "$TOOLCHAIN_USR/lib/swift/host/plugins/testing"
 
-BUILD_FLAGS=(-c release --arch arm64 --arch x86_64)
+# Intel(x86_64)은 지원하지 않는다. 어느 Mac 에서 빌드하든 arm64 로 만든다
+BUILD_FLAGS=(-c release --arch arm64)
 swift build "${BUILD_FLAGS[@]}"
 BINARY="$(swift build "${BUILD_FLAGS[@]}" --show-bin-path)/$PRODUCT"
 
@@ -28,11 +29,9 @@ cp "$BINARY" "$APP_DIR/Contents/MacOS/$APP_NAME"
 # 화면 문구 번역 (en: 코드의 영어 원문, ko: 한국어 번역)
 cp -R Resources/*.lproj "$APP_DIR/Contents/Resources/"
 
-# 앱 아이콘: 코드로 그린 PNG 세트를 iconutil 로 .icns 로 묶는다 (asset catalog 를 만드는 actool 은 Xcode 에만 있다)
-ICONSET="build/AppIcon.iconset"
-rm -rf "$ICONSET"
-swift scripts/make-icon.swift "$ICONSET"
-iconutil -c icns "$ICONSET" -o "$APP_DIR/Contents/Resources/AppIcon.icns"
+# 앱 아이콘: 여백 없는 1024px PNG 를 그대로 넣고 모서리는 macOS 가 씌운다.
+# icns 로 줄인 작은 크기는 macOS 26 이후 회색 받침 위에 그려져서 쓰지 않는다 (asset catalog 용 actool 은 Xcode 에만 있다)
+cp Resources/AppIcon.png "$APP_DIR/Contents/Resources/AppIcon.png"
 
 cat >"$APP_DIR/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
@@ -51,7 +50,7 @@ cat >"$APP_DIR/Contents/Info.plist" <<PLIST
         </dict>
     </array>
     <key>CFBundleExecutable</key><string>$APP_NAME</string>
-    <key>CFBundleIconFile</key><string>AppIcon</string>
+    <key>CFBundleIconFile</key><string>AppIcon.png</string>
     <key>CFBundleIdentifier</key><string>$BUNDLE_ID</string>
     <key>CFBundleName</key><string>$APP_NAME</string>
     <key>CFBundlePackageType</key><string>APPL</string>

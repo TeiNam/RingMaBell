@@ -1,19 +1,24 @@
 import SwiftUI
 
-/// 원본 전체의 음량 파형. 선택 구간을 노란 트림 손잡이로 감싸 끌어서 바꾸게 하고,
-/// 파형을 누르거나 끌면 그 위치로 이동한다.
+/// 원본 전체의 음량 파형. 선택 구간을 노란 상자로 감싸 손잡이로 늘이거나 상자째 옮기게 하고,
+/// 파형을 누르면(상자 밖은 끌어도) 그 위치로 이동한다.
 struct WaveformView: View {
     let preview: PreviewPlayer
     /// 입력이 올바른 구간일 때만 손잡이를 보여 준다
     let selection: ClosedRange<TimeInterval>?
-    /// 트림 손잡이로 바꾼 구간
-    let onTrim: (ClosedRange<TimeInterval>) -> Void
+    /// 트림 손잡이나 상자 끌기로 바꾼 구간
+    let onSelectionChange: (ClosedRange<TimeInterval>) -> Void
 
     @ViewState private var levels: [Float] = []
     @ViewState private var failure: String?
     /// 끌기 시작할 때 손잡이가 있던 시각. 잡은 지점의 오프셋을 지켜 손잡이가 포인터 아래로 튀지 않게 한다.
     @ViewState private var grabbedTime: TimeInterval?
+    /// 상자를 끌기 시작할 때의 구간 — 손잡이와 같은 이유로 끄는 내내 이 구간에서 얼마나 옮겼는지로 계산한다
+    @ViewState private var grabbedRange: ClosedRange<TimeInterval>?
 
+    private static let space = "waveform"
+    /// 이만큼은 움직여야 상자를 끄는 것으로 보고, 그보다 짧으면 클릭(재생 위치 이동)으로 본다
+    private static let moveThreshold: CGFloat = 3
     private static let barCount = 200
     private static let height: CGFloat = 80
     private static let handleWidth: CGFloat = 10
@@ -34,10 +39,13 @@ struct WaveformView: View {
                         preview.seek(to: ratio * preview.duration)
                     })
                 if let selection {
+                    // 손잡이를 상자보다 위에 둬서 가장자리를 잡으면 길이 조절이 먼저다
+                    selectionMover(selection, width: geometry.size.width)
                     trimHandle(.start, selection: selection, width: geometry.size.width)
                     trimHandle(.end, selection: selection, width: geometry.size.width)
                 }
             }
+            .coordinateSpace(.named(Self.space))
         }
         .frame(height: Self.height)
         .background(RoundedRectangle(cornerRadius: 8).fill(.quaternary))
@@ -50,7 +58,12 @@ struct WaveformView: View {
         }
         // 이동·구간 지정은 슬라이더와 입력칸으로도 할 수 있어 VoiceOver 에서는 건너뛴다
         .accessibilityHidden(true)
-        .task(id: preview.url) { await loadLevels() }
+        .task(id: preview.url) {
+            // 끌기가 취소되면 onEnded 가 불리지 않아 잡은 값이 남는다 — 다른 파일로 넘어갈 때 비운다
+            grabbedTime = nil
+            grabbedRange = nil
+            await loadLevels()
+        }
     }
 
     /// 구간 바깥쪽에 붙어 구간 안의 파형을 가리지 않는 손잡이
@@ -83,9 +96,33 @@ struct WaveformView: View {
                 let origin = grabbedTime ?? time
                 if grabbedTime == nil { grabbedTime = time }
                 let target = origin + Double(drag.translation.width / width) * preview.duration
-                onTrim(RingtoneRange.trimmed(selection, moving: edge, to: target, duration: preview.duration))
+                onSelectionChange(RingtoneRange.trimmed(selection, moving: edge, to: target, duration: preview.duration))
             }
             .onEnded { _ in grabbedTime = nil }
+    }
+
+    /// 상자 안쪽. 끌면 구간이 길이 그대로 통째로 움직이고(✋ → ✊), 짧게 누르면 그 위치로 재생 위치를 옮긴다.
+    private func selectionMover(_ selection: ClosedRange<TimeInterval>, width: CGFloat) -> some View {
+        let start = CGFloat(selection.lowerBound / preview.duration) * width
+        let end = CGFloat(selection.upperBound / preview.duration) * width
+        let move = DragGesture(minimumDistance: Self.moveThreshold, coordinateSpace: .global)
+            .onChanged { drag in
+                let origin = grabbedRange ?? selection
+                if grabbedRange == nil { grabbedRange = selection }
+                let offset = Double(drag.translation.width / width) * preview.duration
+                onSelectionChange(RingtoneRange.moved(origin, by: offset, duration: preview.duration))
+            }
+            .onEnded { _ in grabbedRange = nil }
+        let tap = SpatialTapGesture(coordinateSpace: .named(Self.space)).onEnded { tap in
+            preview.seek(to: min(max(tap.location.x / width, 0), 1) * preview.duration)
+        }
+        return Color.clear
+            .contentShape(Rectangle())
+            .frame(width: max(0, end - start), height: Self.height)
+            .position(x: (start + end) / 2, y: Self.height / 2)
+            // 끌기가 먼저 판정되고, 끌지 않고 놓으면 클릭으로 넘어간다
+            .gesture(move.exclusively(before: tap))
+            .pointerStyle(grabbedRange == nil ? .grabIdle : .grabActive)
     }
 
     private func loadLevels() async {

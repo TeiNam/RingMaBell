@@ -11,7 +11,6 @@ on:
       - "Resources/**"
       - "Package.swift"
       - "build.sh"
-      - "scripts/make-icon.swift"
       - "scripts/make-dmg.sh"
   workflow_dispatch:
 
@@ -32,7 +31,7 @@ jobs:
     runs-on: macos-26
     env:
       APP_NAME: RingMaBell # build.sh 의 APP_NAME 과 같게 유지
-      APP_PATHS: Sources Resources Package.swift build.sh scripts/make-icon.swift scripts/make-dmg.sh
+      APP_PATHS: Sources Resources Package.swift build.sh scripts/make-dmg.sh
     steps:
       - uses: actions/checkout@v7
         with:
