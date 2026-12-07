@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// 원본 전체의 음량 파형. 선택 구간을 노란 상자로 감싸 손잡이로 늘이거나 상자째 옮기게 하고,
-/// 파형을 누르거나 끌면 그 위치로 이동한다.
+/// 파형을 누르면(상자 밖은 끌어도) 그 위치로 이동한다.
 struct WaveformView: View {
     let preview: PreviewPlayer
     /// 입력이 올바른 구간일 때만 손잡이를 보여 준다
@@ -58,7 +58,12 @@ struct WaveformView: View {
         }
         // 이동·구간 지정은 슬라이더와 입력칸으로도 할 수 있어 VoiceOver 에서는 건너뛴다
         .accessibilityHidden(true)
-        .task(id: preview.url) { await loadLevels() }
+        .task(id: preview.url) {
+            // 끌기가 취소되면 onEnded 가 불리지 않아 잡은 값이 남는다 — 다른 파일로 넘어갈 때 비운다
+            grabbedTime = nil
+            grabbedRange = nil
+            await loadLevels()
+        }
     }
 
     /// 구간 바깥쪽에 붙어 구간 안의 파형을 가리지 않는 손잡이

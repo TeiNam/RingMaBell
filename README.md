@@ -115,7 +115,7 @@ Xcode 없이 빌드하기 위해 우회한 부분입니다.
 
 - macOS 27 SDK 에서 SwiftUI 의 `@State` 는 매크로인데, Command Line Tools 에는 그 플러그인(SwiftUIMacros)이 없습니다. 그래서 같은 이름의 프로퍼티 래퍼 타입을 `ViewState` 라는 별칭으로 씁니다 (`RingMaBellApp.swift`).
 - Command Line Tools 의 `swift test` 는 Swift Testing 매크로 플러그인 경로를 넘기지 않습니다. 그래서 `build.sh` 가 `-plugin-path` 를 직접 넘깁니다.
-- asset catalog 를 만드는 `actool` 이 없어서, 앱 아이콘은 `CFBundleIconFile` 에 여백 없는 1024px PNG 를 그대로 지정합니다. icns 로 줄인 작은 크기는 macOS 26 이후 회색 받침 위에 그려져서 쓰지 않습니다.
+- asset catalog 를 만드는 `actool` 이 없어서, 앱 아이콘은 `CFBundleIconFile` 에 여백 없는 1024px PNG 를 그대로 지정합니다. icns 로 줄인 작은 크기는 macOS 26 이후 회색 받침 위에 그려져서 쓰지 않습니다. 모서리를 시스템이 씌우는 건 macOS 26 부터라, macOS 15 에서는 아이콘이 정사각형으로 보일 수 있습니다.
 
 ## 라이선스
 
