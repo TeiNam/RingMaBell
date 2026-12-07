@@ -29,7 +29,10 @@ defaults:
 
 jobs:
   release:
-    runs-on: macos-26
+    # arm64(macos-26) 러너는 자리가 모자라 배정을 못 받고 15분 만에 취소되는 일이 잦아 Intel 러너를 쓴다.
+    # Intel 에서도 build.sh 가 arm64 를 함께 빌드해 결과물은 그대로 Universal 이다.
+    # shortcut: macOS 26 이 Intel 을 지원하는 마지막 버전이라 이 이미지가 없어지면 macos-26 이후 arm64 라벨로 돌아갈 것
+    runs-on: macos-26-intel
     env:
       APP_NAME: RingMaBell # build.sh 의 APP_NAME 과 같게 유지
       APP_PATHS: Sources Resources Package.swift build.sh scripts/make-icon.swift scripts/make-dmg.sh
