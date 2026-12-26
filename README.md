@@ -20,6 +20,8 @@
 
 **English** · [한국어](README.ko.md) · [日本語](README.ja.md)
 
+<img src="docs/assets/demo.gif" alt="The selection moves to the chorus of a song, is trimmed to 22.8 seconds, gets fade in and fade out, is previewed, and becomes Summer Night.m4r" width="800">
+
 </div>
 
 RingMaBell is a small macOS app that cuts the part you like out of an audio file and saves it as an iPhone ringtone (`.m4r`).

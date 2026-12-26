@@ -20,6 +20,8 @@
 
 [English](README.md) · [한국어](README.ko.md) · **日本語**
 
+<img src="docs/assets/demo.gif" alt="曲の選択範囲をサビに移して 22.8 秒に縮め、フェードイン・アウトを付けて試聴し、Summer Night.m4r を作るまでの流れ" width="800">
+
 </div>
 
 RingMaBell は、オーディオファイルから好きな部分を切り出して iPhone の着信音（`.m4r`）として保存する、小さな macOS アプリです。
