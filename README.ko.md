@@ -20,6 +20,8 @@
 
 [English](README.md) · **한국어** · [日本語](README.ja.md)
 
+<img src="docs/assets/demo.gif" alt="노래에서 구간을 후렴으로 옮기고 22.8초로 줄인 뒤, 페이드 인·아웃을 켜고 미리 들어 보고 Summer Night.m4r 파일을 만드는 과정" width="800">
+
 </div>
 
 RingMaBell 은 오디오 파일에서 마음에 드는 부분을 잘라 iPhone 벨소리(`.m4r`)로 저장하는 작은 macOS 앱이다.
