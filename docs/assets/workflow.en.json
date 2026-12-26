@@ -1,0 +1,136 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "From a song to an iPhone ringtone",
+    "locale": "en",
+    "quality_profile": "showcase",
+    "legend": {
+      "mode": "hidden"
+    },
+    "output": "workflow.en.html"
+  },
+  "lanes": [
+    {
+      "id": "app",
+      "label": "RingMaBell on your Mac"
+    },
+    {
+      "id": "phone",
+      "label": "Finder and iPhone"
+    }
+  ],
+  "mainPath": [
+    "open",
+    "pick",
+    "prev",
+    "make",
+    "save"
+  ],
+  "nodes": [
+    {
+      "id": "open",
+      "lane": "app",
+      "col": 0,
+      "type": "external",
+      "icon": "none",
+      "label": "Drop in a song",
+      "sublabel": "mp3, m4a, wav …"
+    },
+    {
+      "id": "pick",
+      "lane": "app",
+      "col": 1,
+      "type": "frontend",
+      "icon": "none",
+      "label": "Pick the part",
+      "sublabel": "up to 40 seconds"
+    },
+    {
+      "id": "prev",
+      "lane": "app",
+      "col": 2,
+      "type": "frontend",
+      "icon": "decision",
+      "label": "Preview it",
+      "sublabel": "fades included"
+    },
+    {
+      "id": "make",
+      "lane": "app",
+      "col": 3,
+      "type": "backend",
+      "icon": "none",
+      "label": "Make ringtone",
+      "sublabel": "an .m4r file"
+    },
+    {
+      "id": "save",
+      "lane": "phone",
+      "col": 3,
+      "type": "external",
+      "icon": "none",
+      "label": "Save the file",
+      "sublabel": "drag it or ⌘S"
+    },
+    {
+      "id": "sync",
+      "lane": "phone",
+      "col": 2,
+      "type": "external",
+      "icon": "none",
+      "label": "Drop on iPhone",
+      "sublabel": "in Finder"
+    },
+    {
+      "id": "set",
+      "lane": "phone",
+      "col": 1,
+      "type": "backend",
+      "icon": "success",
+      "label": "Choose ringtone",
+      "sublabel": "Sounds & Haptics"
+    }
+  ],
+  "edges": [
+    {
+      "id": "open_pick",
+      "from": "open",
+      "to": "pick"
+    },
+    {
+      "id": "pick_prev",
+      "from": "pick",
+      "to": "prev"
+    },
+    {
+      "id": "prev_make",
+      "from": "prev",
+      "to": "make",
+      "label": "Sounds good"
+    },
+    {
+      "id": "prev_pick",
+      "from": "prev",
+      "to": "pick",
+      "label": "Try again",
+      "role": "return",
+      "variant": "dashed"
+    },
+    {
+      "id": "make_save",
+      "from": "make",
+      "to": "save"
+    },
+    {
+      "id": "save_sync",
+      "from": "save",
+      "to": "sync"
+    },
+    {
+      "id": "sync_set",
+      "from": "sync",
+      "to": "set"
+    }
+  ]
+}

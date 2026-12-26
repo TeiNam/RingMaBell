@@ -1,0 +1,136 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "曲が iPhone の着信音になるまで",
+    "locale": "ja",
+    "quality_profile": "showcase",
+    "legend": {
+      "mode": "hidden"
+    },
+    "output": "workflow.ja.html"
+  },
+  "lanes": [
+    {
+      "id": "app",
+      "label": "Mac の RingMaBell"
+    },
+    {
+      "id": "phone",
+      "label": "Finder と iPhone"
+    }
+  ],
+  "mainPath": [
+    "open",
+    "pick",
+    "prev",
+    "make",
+    "save"
+  ],
+  "nodes": [
+    {
+      "id": "open",
+      "lane": "app",
+      "col": 0,
+      "type": "external",
+      "icon": "none",
+      "label": "曲を入れる",
+      "sublabel": "mp3, m4a, wav …"
+    },
+    {
+      "id": "pick",
+      "lane": "app",
+      "col": 1,
+      "type": "frontend",
+      "icon": "none",
+      "label": "区間を選ぶ",
+      "sublabel": "最長 40 秒"
+    },
+    {
+      "id": "prev",
+      "lane": "app",
+      "col": 2,
+      "type": "frontend",
+      "icon": "decision",
+      "label": "試聴する",
+      "sublabel": "フェード込みで確認"
+    },
+    {
+      "id": "make",
+      "lane": "app",
+      "col": 3,
+      "type": "backend",
+      "icon": "none",
+      "label": "着信音を作成",
+      "sublabel": ".m4r ファイル"
+    },
+    {
+      "id": "save",
+      "lane": "phone",
+      "col": 3,
+      "type": "external",
+      "icon": "none",
+      "label": "ファイルを保存",
+      "sublabel": "ドラッグ または ⌘S"
+    },
+    {
+      "id": "sync",
+      "lane": "phone",
+      "col": 2,
+      "type": "external",
+      "icon": "none",
+      "label": "iPhone へドロップ",
+      "sublabel": "Finder のウインドウ"
+    },
+    {
+      "id": "set",
+      "lane": "phone",
+      "col": 1,
+      "type": "backend",
+      "icon": "success",
+      "label": "着信音に設定",
+      "sublabel": "サウンドと触覚"
+    }
+  ],
+  "edges": [
+    {
+      "id": "open_pick",
+      "from": "open",
+      "to": "pick"
+    },
+    {
+      "id": "pick_prev",
+      "from": "pick",
+      "to": "prev"
+    },
+    {
+      "id": "prev_make",
+      "from": "prev",
+      "to": "make",
+      "label": "これでOK"
+    },
+    {
+      "id": "prev_pick",
+      "from": "prev",
+      "to": "pick",
+      "label": "選び直す",
+      "role": "return",
+      "variant": "dashed"
+    },
+    {
+      "id": "make_save",
+      "from": "make",
+      "to": "save"
+    },
+    {
+      "id": "save_sync",
+      "from": "save",
+      "to": "sync"
+    },
+    {
+      "id": "sync_set",
+      "from": "sync",
+      "to": "set"
+    }
+  ]
+}
